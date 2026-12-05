@@ -28,9 +28,12 @@
   [hidden] { display: none !important; }
   h1, h2, h3 { color: var(--navy); line-height: 1.25; }
   .rule { width: 72px; height: 4px; background: var(--blue); border-radius: 2px; margin: 28px auto; }
+  button.copy { margin-left: 6px; padding: 2px 10px; font: inherit; font-size: 0.9rem; cursor: pointer; border: 1px solid var(--blue); background: transparent; color: var(--blue); border-radius: 6px; }
+  button.copy:hover, button.copy:focus-visible { background: var(--blue); color: #fff; }
+  .copied { margin-left: 8px; font-size: 0.9rem; color: #2E6B3A; }
   @media print {
     body { background: #fff; color: #000; font-size: 12pt; }
-    header.top, footer, .btn, button.lang { display: none !important; }
+    header.top, footer, .btn, button.lang, button.copy, .copied { display: none !important; }
     a { color: #000; text-decoration: none; }
     .doc { max-width: none !important; padding: 0 !important; }
     .change { border: 1px solid #000; border-left-width: 4px; }
@@ -49,7 +52,7 @@
   .ver { margin-top: 28px; }
   .meta { color: #4A5A68; font-size: 1rem; }
 </style>
-<noscript><style>[hidden]{display:inline !important} article[hidden],h1[hidden],h2[hidden],p[hidden]{display:block !important} span[hidden]::before{content:" / "} button.lang{display:none !important}</style></noscript>
+<noscript><style>[hidden]{display:inline !important} article[hidden],h1[hidden],h2[hidden],p[hidden]{display:block !important} span[hidden]::before{content:" / "} button.lang, button.copy{display:none !important}</style></noscript>
 </head>
 <body>
 <header class="top">
@@ -63,7 +66,7 @@
 <section class="change" aria-labelledby="chg-fr">
   <h2 id="chg-fr">Mettre à jour votre adresse 9-1-1</h2>
   <p>Votre adresse a changé, ou vous voulez simplement la vérifier ? Vous pouvez nous l'indiquer de trois façons :</p>
-  <ul><li>En ligne : remplissez le formulaire de confirmation (bouton ci-dessous).</li><li>Par téléphone : <a href="tel:+14502871200">450-287-1200</a>.</li><li>Par courriel : <a href="mailto:admin@xplanum.com">admin@xplanum.com</a>.</li></ul>
+  <ul><li>En ligne : remplissez le formulaire de confirmation (bouton ci-dessous).</li><li>Par téléphone : <a href="tel:+14502871200">450-287-1200</a>.</li><li>Par courriel : <a href="mailto:admin@xplanum.com">admin@xplanum.com</a> <button type="button" class="copy" data-copy="admin@xplanum.com">Copier</button><span class="copied" role="status" aria-live="polite"></span>.</li></ul>
   <p>Nous mettons ensuite l'adresse à jour auprès de notre fournisseur 9-1-1. Vous ne pouvez pas la modifier vous-même. Pour protéger votre service, nous pourrions vérifier votre identité avant de faire le changement. Nous visons un délai de 24 heures ouvrables, comme indiqué dans l'avis ci-dessous.</p>
   <p><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSe4-fwxMsr-rWnGsKTgHFkUw-ICf3GFeqhl5eOBzrZgjUsjQA/viewform" rel="noopener">Ouvrir le formulaire en ligne</a></p>
 </section>
@@ -86,7 +89,7 @@
 <section class="change" aria-labelledby="chg-en">
   <h2 id="chg-en">Update your 9-1-1 address</h2>
   <p>Has your address changed, or do you simply want to check it? You can tell us in three ways:</p>
-  <ul><li>Online: complete the confirmation form (button below).</li><li>By phone: <a href="tel:+14502871200">450-287-1200</a>.</li><li>By email: <a href="mailto:admin@xplanum.com">admin@xplanum.com</a>.</li></ul>
+  <ul><li>Online: complete the confirmation form (button below).</li><li>By phone: <a href="tel:+14502871200">450-287-1200</a>.</li><li>By email: <a href="mailto:admin@xplanum.com">admin@xplanum.com</a> <button type="button" class="copy" data-copy="admin@xplanum.com">Copy</button><span class="copied" role="status" aria-live="polite"></span>.</li></ul>
   <p>We then update the address with our 9-1-1 provider. You cannot change the address yourself. To protect your service, we may verify your identity before making the change. We aim for 24 business hours, as stated in the notice below.</p>
   <p><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSeeGgDm9JCgWuSHacOsvoBuZgFaGjgIqhcx_LX1qYa5-A__zw/viewform" rel="noopener">Open the online form</a></p>
 </section>
@@ -128,6 +131,31 @@
     }
     btn.addEventListener('click', function () { en = !en; apply(); });
     apply();
+    Array.prototype.forEach.call(document.querySelectorAll('button.copy'), function (b) {
+      b.addEventListener('click', function () {
+        var text = b.getAttribute('data-copy');
+        var status = b.parentNode.querySelector('.copied');
+        function done(ok) {
+          if (!status) { return; }
+          var isEn = document.documentElement.lang === 'en';
+          status.textContent = ok ? (isEn ? 'Copied!' : 'Copié !') : (isEn ? 'Select the address and press Ctrl+C' : 'Sélectionnez l\'adresse et faites Ctrl+C');
+          setTimeout(function () { status.textContent = ''; }, 3000);
+        }
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+          document.body.removeChild(ta);
+          done(ok);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+        } else { fallback(); }
+      });
+    });
   })();
 </script>
 </body>
